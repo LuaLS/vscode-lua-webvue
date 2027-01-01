@@ -6,7 +6,7 @@ const props = defineProps<{
   feature: AddonFeature;
   index: number;
   busy: boolean;
-  zh: boolean;
+  t: (key: string) => string;
 }>();
 const emit = defineEmits<{
   (event: "save", key: string, value?: string): void;
@@ -29,7 +29,7 @@ watch(
 );
 function label(value: unknown) {
   if (typeof value === "boolean")
-    return props.zh ? (value ? "开启" : "关闭") : value ? "On" : "Off";
+    return props.t(value ? "ui.On" : "ui.Off");
   return JSON.stringify(value);
 }
 function select(event: Event) {
@@ -58,7 +58,7 @@ function select(event: Event) {
         @change="select"
       >
         <option :value="0">
-          {{ zh ? "跟随默认" : "Default" }} ({{ label(feature.default) }})
+          {{ t("ui.Default") }} ({{ label(feature.default) }})
         </option>
         <option v-for="(value, i) in choices" :key="i" :value="i + 1">
           {{ label(value) }}
@@ -79,20 +79,20 @@ function select(event: Event) {
               feature.explicit !== undefined)
           "
         >
-          {{ zh ? "应用" : "Apply" }}
+          {{ t("ui.Apply") }}
         </button>
         <button
           type="button"
           :disabled="busy || feature.explicit === undefined"
           @click="emit('save', feature.key)"
         >
-          {{ zh ? "恢复默认" : "Reset" }}
+          {{ t("ui.Reset") }}
         </button>
       </div>
     </div>
     <small
-      >{{ zh ? "当前值" : "Effective" }} {{ label(feature.effective) }} ·
-      {{ zh ? "默认值" : "Default" }} {{ label(feature.default)
+      >{{ t("ui.Effective") }} {{ label(feature.effective) }} ·
+      {{ t("ui.DefaultLabel") }} {{ label(feature.default)
       }}<template v-if="feature.description">
         · {{ feature.description }}</template
       ></small

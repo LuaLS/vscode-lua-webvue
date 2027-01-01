@@ -43,6 +43,7 @@ export interface AddonSnapshot {
 
 export interface PanelState {
   lang: string;
+  messages?: Record<string, string>;
   projects: { dir: string; label: string }[];
   project?: string;
   data?: AddonSnapshot;

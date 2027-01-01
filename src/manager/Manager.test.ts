@@ -45,7 +45,12 @@ const initial: PanelState = {
 const mountManager = () => mount(Manager);
 let wrapper: ReturnType<typeof mountManager>;
 async function receive(state = initial) {
-  window.dispatchEvent(new MessageEvent("message", { data: state }));
+  const messages = {
+    "ui.Disable": "Disable",
+    "ui.UpdateToR": "更新到 r",
+    "ui.InstallInThePackageSubfolder": "安装到包名子目录",
+  };
+  window.dispatchEvent(new MessageEvent("message", { data: { messages, ...state } }));
   await nextTick();
 }
 beforeEach(async () => {

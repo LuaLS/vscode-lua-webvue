@@ -20,7 +20,7 @@ const state = shallowRef<PanelState>({
   busy: true,
 });
 const zh = computed(() => state.value.lang.startsWith("zh"));
-const t = (en: string, cn: string) => (zh.value ? cn : en);
+const t = (key: string) => state.value.messages?.[key] ?? "";
 const data = computed(() =>
   state.value.project ? state.value.data : undefined
 );
@@ -43,13 +43,13 @@ const canUpdate = (item: AddonItem) =>
   item.available !== undefined &&
   item.available > item.revision;
 const groups = computed(() => [
-  { label: t("All", "全部"), items: packages.value },
-  { label: t("Project", "项目"), items: enabled.value },
+  { label: t("ui.All"), items: packages.value },
+  { label: t("ui.Project"), items: enabled.value },
   {
-    label: t("Installed", "已安装"),
+    label: t("ui.Installed"),
     items: packages.value.filter((item) => item.installed),
   },
-  { label: t("Updates", "可更新"), items: packages.value.filter(canUpdate) },
+  { label: t("ui.Updates"), items: packages.value.filter(canUpdate) },
 ]);
 const query = ref("");
 const filter = ref(0);
@@ -337,18 +337,18 @@ function sendOption(key: string, value?: string) {
     });
 }
 function status(item: AddonItem) {
-  if (active(item) && !item.installed) return t("Missing", "待补装");
-  if (item.error) return t("Error", "异常");
+  if (active(item) && !item.installed) return t("ui.Missing");
+  if (item.error) return t("ui.Error");
   if (!active(item)) return "";
-  return item.explicit ? t("Enabled", "已启用") : t("Dependency", "依赖");
+  return item.explicit ? t("ui.Enabled") : t("ui.Dependency");
 }
 function summary(item: AddonItem) {
   const source =
     item.path !== undefined
-      ? t("Local path", "自管路径")
+      ? t("ui.LocalPath")
       : item.installed
-      ? t("Shared", "本机共享")
-      : t("Catalog", "目录");
+      ? t("ui.Shared")
+      : t("ui.Catalog");
   const revision = item.revision ?? item.available;
   const update =
     item.available !== undefined &&
@@ -365,21 +365,21 @@ function summary(item: AddonItem) {
     .join(" · ");
 }
 function toggleLabel(item: AddonItem) {
-  if (item.explicit) return t("Disable", "停用");
+  if (item.explicit) return t("ui.Disable");
   if (copyTo.value)
-    return t("Install in project and enable", "安装到项目并启用");
-  if (active(item)) return t("Enable explicitly", "显式启用");
+    return t("ui.InstallInProjectAndEnable");
+  if (active(item)) return t("ui.EnableExplicitly");
   return item.installed || item.path !== undefined
-    ? t("Enable in project", "在项目中启用")
-    : t("Install and enable", "安装并启用");
+    ? t("ui.EnableInProject")
+    : t("ui.InstallAndEnable");
 }
 const relations = computed(() => [
   {
-    title: t("Direct dependencies", "直接依赖"),
+    title: t("ui.DirectDependencies"),
     names: current.value?.dependencies ?? [],
   },
   {
-    title: t("Required by", "依赖此包的声明包"),
+    title: t("ui.RequiredBy"),
     names: current.value?.parents ?? [],
   },
 ]);
@@ -389,7 +389,7 @@ const relations = computed(() => [
   <main :lang="state.lang">
     <header class="row">
       <label class="flex"
-        >{{ t("Project", "当前项目") }}
+        >{{ t("ui.ProjectLabel") }}
         <select
           :value="state.project ?? ''"
           :title="state.project"
@@ -397,7 +397,7 @@ const relations = computed(() => [
           @change="selectProject"
         >
           <option disabled value="">
-            {{ t("Select a project", "请选择项目") }}
+            {{ t("ui.SelectAProject") }}
           </option>
           <option
             v-for="p in state.projects"
@@ -412,7 +412,7 @@ const relations = computed(() => [
       <div v-if="state.project" class="flex">
         <button :disabled="state.busy" @click="run('refresh')">
           <span aria-hidden="true">↻</span>
-          {{ t("Refresh catalog", "刷新目录") }}
+          {{ t("ui.RefreshCatalog") }}
         </button>
         <button
           v-if="data"
@@ -422,8 +422,8 @@ const relations = computed(() => [
         >
           {{
             missing
-              ? t("Install missing", "补齐缺包") + " (" + missing + ")"
-              : t("All installed", "已全部就绪")
+              ? t("ui.InstallMissing") + " (" + missing + ")"
+              : t("ui.AllInstalled")
           }}
         </button>
       </div>
@@ -431,14 +431,14 @@ const relations = computed(() => [
     <div v-if="state.error" role="alert" class="row error">
       <span>{{ state.error }}</span>
       <button :disabled="state.busy" @click="post({ action: 'reload' })">
-        {{ t("Retry", "重试") }}
+        {{ t("ui.Retry") }}
       </button>
     </div>
     <div v-for="(warning, i) in data?.warnings" :key="i" class="warning">
       {{ warning }}
     </div>
     <div v-if="data" class="layout" :aria-busy="state.busy">
-      <aside :aria-label="t('Packages', '声明包')">
+      <aside :aria-label="t('ui.Packages')">
         <div class="search">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="10" cy="10" r="7" />
@@ -449,9 +449,9 @@ const relations = computed(() => [
             :disabled="state.busy"
             type="search"
             :placeholder="
-              t('Name, description, API or tag', '搜索包名、描述、API 或标签')
+              t('ui.NameDescriptionApiOrTag')
             "
-            :aria-label="t('Search packages', '搜索声明包')"
+            :aria-label="t('ui.SearchPackages')"
           />
         </div>
         <div class="filters">
@@ -480,17 +480,17 @@ const relations = computed(() => [
               <small>{{
                 matches.get(item.name) ||
                 (item.parents.length
-                  ? t("Required by ", "由以下包引用 · ") +
+                  ? t("ui.RequiredByLabel") +
                     item.parents.join(", ")
                   : summary(item))
               }}</small>
             </span>
             <span class="flags">
               <small v-if="canUpdate(item)" class="upgrade">{{
-                t("Update", "可更新")
+                t("ui.Update")
               }}</small>
               <small v-if="item.features.length">{{
-                t("Options", "有选项")
+                t("ui.Options")
               }}</small>
               <small :class="item.error || !item.installed ? 'warn' : 'good'">{{
                 status(item)
@@ -500,8 +500,8 @@ const relations = computed(() => [
           <div v-if="!results.length" class="empty">
             {{
               packages.length
-                ? t("No matching packages", "没有匹配的声明包")
-                : t("Catalog is empty", "目录为空")
+                ? t("ui.NoMatchingPackages")
+                : t("ui.CatalogIsEmpty")
             }}
           </div>
         </div>
@@ -545,10 +545,7 @@ const relations = computed(() => [
             class="warn"
           >
             {{
-              t(
-                "No compatible revision in this catalog. Try refreshing it.",
-                "当前目录没有兼容修订，可以尝试刷新目录。"
-              )
+              t("ui.NoCompatibleRevisionInThisCatalogTryRefreshi")
             }}
           </p>
           <p v-if="current.error" class="error">{{ current.error }}</p>
@@ -580,7 +577,7 @@ const relations = computed(() => [
                 class="primary dropdown"
                 :aria-expanded="menu"
                 :disabled="state.busy"
-                :aria-label="t('Installation location', '选择安装位置')"
+                :aria-label="t('ui.InstallationLocation')"
                 @click="menu = !menu"
               >
                 <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -596,10 +593,10 @@ const relations = computed(() => [
                     showAfter = true;
                   "
                 >
-                  {{ t("Shared on this machine", "本机共享") }}
+                  {{ t("ui.SharedOnThisMachine") }}
                 </button>
                 <button :disabled="state.busy" @click="chooseDirectory">
-                  {{ t("Install in project…", "安装到项目…") }}
+                  {{ t("ui.InstallInProject") }}
                 </button>
               </div>
             </div>
@@ -610,43 +607,34 @@ const relations = computed(() => [
             >
               {{
                 canUpdate(current)
-                  ? t("Update to r", "更新到 r") + current.available
-                  : t("Check and update", "检查并更新")
+                  ? t("ui.UpdateToR") + current.available
+                  : t("ui.CheckAndUpdate")
               }}
             </button>
             <small v-if="!active(current)">{{
-              t("Disabled in this project", "当前项目未启用")
+              t("ui.DisabledInThisProject")
             }}</small>
             <span v-else-if="!current.installed" class="warn">{{
-              t("Missing in this project", "此项目缺少副本")
+              t("ui.MissingInThisProject")
             }}</span>
             <span v-else class="good">{{
               current.explicit
-                ? t("Enabled in this project", "已在当前项目启用")
-                : t("Enabled as dependency", "随依赖启用")
+                ? t("ui.EnabledInThisProject")
+                : t("ui.EnabledAsDependency")
             }}</span>
           </div>
           <p v-if="copyTo">
             {{
-              t(
-                "Install in the package subfolder",
-                "将安装到以包名命名的子目录"
-              )
+              t("ui.InstallInThePackageSubfolder")
             }}
             <code>{{ copyTo }}</code> ·
             {{
-              t(
-                "Managed by the project. Dependencies keep their own locations.",
-                "由项目维护，依赖沿用各自的安装位置。"
-              )
+              t("ui.ManagedByTheProjectDependenciesKeepTheirOwnL")
             }}
           </p>
           <p v-if="current.explicit && current.parents.length">
             {{
-              t(
-                "Disabling keeps this package loaded as a dependency.",
-                "停用后仍会作为依赖加载。"
-              )
+              t("ui.DisablingKeepsThisPackageLoadedAsADependency")
             }}
           </p>
           <template v-for="relation in relations" :key="relation.title">
@@ -662,8 +650,8 @@ const relations = computed(() => [
                 </button>
                 <small>{{
                   byName.has(name)
-                    ? status(byName.get(name)!) || t("Not enabled", "未启用")
-                    : t("Unavailable", "不可用")
+                    ? status(byName.get(name)!) || t("ui.NotEnabled")
+                    : t("ui.Unavailable")
                 }}</small>
               </div>
             </section>
@@ -671,9 +659,9 @@ const relations = computed(() => [
           <section
             v-if="features.length && (current.installed || beforeInstall)"
           >
-            <h3>{{ t("Project options", "项目选项") }}</h3>
+            <h3>{{ t("ui.ProjectOptions") }}</h3>
             <small v-if="beforeInstall">{{
-              t("Applied when you enable this package.", "启用时一并保存选项。")
+              t("ui.AppliedWhenYouEnableThisPackage")
             }}</small>
             <OptionEditor
               v-for="(feature, index) in features"
@@ -681,7 +669,7 @@ const relations = computed(() => [
               :index="index"
               :feature="feature"
               :busy="state.busy || (!!pending && pending.key !== feature.key)"
-              :zh="zh"
+              :t="t"
               @save="setOption"
             />
             <div class="flex actions" v-if="pending">
@@ -690,7 +678,7 @@ const relations = computed(() => [
                 :disabled="state.busy"
                 @click="sendOption(pending.key, pending.value)"
               >
-                {{ t("Save option", "保存选项") }}
+                {{ t("ui.SaveOption") }}
               </button>
               <button
                 :disabled="state.busy"
@@ -699,21 +687,21 @@ const relations = computed(() => [
                   showAfter = false;
                 "
               >
-                {{ t("Cancel", "取消") }}
+                {{ t("ui.Cancel") }}
               </button>
             </div>
           </section>
         </template>
         <section class="config">
           <div class="row">
-            <h3>{{ data.path || t("Project configuration", "项目配置") }}</h3>
+            <h3>{{ data.path || t("ui.ProjectConfiguration") }}</h3>
             <button
               v-if="data.hasConfig"
               class="link"
               :disabled="state.busy"
               @click="run('openConfig')"
             >
-              {{ t("Open configuration", "打开配置") }}
+              {{ t("ui.OpenConfiguration") }}
             </button>
           </div>
           <div class="flex preview" v-if="current?.afterToggle">
@@ -722,7 +710,7 @@ const relations = computed(() => [
               :aria-pressed="!showAfter"
               @click="showAfter = false"
             >
-              {{ t("Current", "当前") }}
+              {{ t("ui.Current") }}
             </button>
             <button
               :disabled="state.busy"
@@ -731,10 +719,10 @@ const relations = computed(() => [
             >
               {{
                 pending
-                  ? t("After saving", "保存后")
+                  ? t("ui.AfterSaving")
                   : current.explicit
-                  ? t("After disabling", "停用后")
-                  : t("After enabling", "启用后")
+                  ? t("ui.AfterDisabling")
+                  : t("ui.AfterEnabling")
               }}
             </button>
           </div>
@@ -745,25 +733,22 @@ const relations = computed(() => [
     <div v-else-if="!state.busy && !state.error" class="empty">
       {{
         !state.projects.length
-          ? t("No projects found", "未找到项目")
+          ? t("ui.NoProjectsFound")
           : !state.project
-          ? t(
-              "Select a project to manage its packages.",
-              "请选择要管理声明包的项目。"
-            )
-          : t("No package data", "没有声明包数据")
+          ? t("ui.SelectAProjectToManageItsPackages")
+          : t("ui.NoPackageData")
       }}
       <button :disabled="state.busy" @click="post({ action: 'reload' })">
-        {{ t("Reload", "重新加载") }}
+        {{ t("ui.Reload") }}
       </button>
     </div>
     <footer role="status">
-      <span v-if="state.busy">{{ t("Working…", "正在处理…") }}</span>
+      <span v-if="state.busy">{{ t("ui.Working") }}</span>
       <span v-else-if="state.notice">{{ state.notice }}</span>
       <span v-else-if="data"
-        >{{ direct }} {{ t("explicit", "个显式启用") }} ·
-        {{ enabled.length - direct }} {{ t("dependencies", "个依赖") }} ·
-        {{ missing }} {{ t("missing", "个待补装") }}</span
+        >{{ direct }} {{ t("ui.Explicit") }} ·
+        {{ enabled.length - direct }} {{ t("ui.Dependencies") }} ·
+        {{ missing }} {{ t("ui.MissingLabel") }}</span
       >
     </footer>
   </main>
